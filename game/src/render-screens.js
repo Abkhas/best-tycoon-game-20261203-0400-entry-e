@@ -1,7 +1,7 @@
 // The three still screens the run is judged on besides the cover: the title, the map, and the
 // graded proof. All three draw from the same canonical world, so the numbers agree with the cover.
 
-import { CAMPAIGN, LINES, PRICES, SCENE } from './config.js';
+import { CAMPAIGN, FONTS, LINES, PRICES, SCENE } from './config.js';
 import { NIGHT, TRAIN_COLORS } from './palette.js';
 import { roundRect, seeded, star } from './draw.js';
 import { TRAIN_TYPES } from './catalogue.js';
@@ -42,13 +42,13 @@ export function drawTitle(ctx, world, time = 0) {
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 96px monospace';
+  ctx.font = FONTS.display(104);
   ctx.fillText('SWITCHYARD', 640, 240);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = '22px monospace';
+  ctx.font = FONTS.body(22);
   ctx.fillText('A NIGHT RAIL-YARD TYCOON  ·  SWITCH EVERY TRAIN ON TIME', 640, 282);
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '17px monospace';
+  ctx.font = FONTS.body(17);
   ctx.fillText('4 LINES  ·  12 PLATFORMS  ·  5 UPGRADES  ·  30 DAYS  ·  GOAL $5,000', 640, 316);
   // the four train cards
   const cardW = 284;
@@ -68,26 +68,26 @@ export function drawTitle(ctx, world, time = 0) {
     ctx.stroke();
     drawTrain(ctx, x + 22, y + 30, type.id, 0.68);
     ctx.fillStyle = TRAIN_COLORS[type.id];
-    ctx.font = 'bold 20px monospace';
+    ctx.font = FONTS.display(22);
     ctx.textAlign = 'left';
     ctx.fillText(type.name, x + 18, y + 120);
     ctx.fillStyle = NIGHT.paper;
-    ctx.font = '16px monospace';
+    ctx.font = FONTS.body(16);
     ctx.fillText(`$${type.fare} A TICKET`, x + 18, y + 146);
     ctx.fillStyle = NIGHT.paperDim;
-    ctx.font = '13px monospace';
+    ctx.font = FONTS.mono(13);
     ctx.fillText(type.blurb, x + 18, y + 170, cardW - 36);
   }
   // the showcase runs
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 20px monospace';
+  ctx.font = FONTS.display(22);
   ctx.textAlign = 'center';
   ctx.fillText('DAY 10  ·  $3,221  ·  ON-TIME 88.6%  ·  BEST DAY +$221', 640, 610);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = '17px monospace';
+  ctx.font = FONTS.body(17);
   ctx.fillText('EXPRESS $12 PEAK · $8 OFF-PEAK — 18 SOLD PEAK, 6 OFF-PEAK — PEAK PAYS', 640, 644);
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = 'bold 19px monospace';
+  ctx.font = FONTS.display(19);
   const pulse = 0.65 + 0.35 * Math.sin(time * 3);
   ctx.globalAlpha = pulse;
   ctx.fillText('PRESS SPACE TO OPEN YOUR YARD', 640, 700);
@@ -103,12 +103,12 @@ export function drawPlot(ctx, world) {
   ctx.fillStyle = '#e8b64c';
   ctx.fillRect(0, 58, 1280, 2);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = 'bold 22px monospace';
+  ctx.font = FONTS.display(24);
   ctx.textAlign = 'left';
-  ctx.fillText('THE YARD — 4 LINES · 12 PLATFORMS', 18, 36);
+  ctx.fillText('THE YARD — 4 LINES · 12 PLATFORMS', 18, 38);
   ctx.textAlign = 'right';
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '17px monospace';
+  ctx.font = FONTS.body(17);
   ctx.fillText('DAY 10 · $3,221', 1262, 35);
   // the four line rows as a network map
   for (let line = 0; line < LINES.length; line += 1) {
@@ -117,11 +117,11 @@ export function drawPlot(ctx, world) {
     ctx.fillStyle = def.color;
     ctx.fillRect(60, y + 40, 1160, 4);
     ctx.fillStyle = NIGHT.paper;
-    ctx.font = 'bold 18px monospace';
+    ctx.font = FONTS.display(18);
     ctx.textAlign = 'left';
     ctx.fillText(def.name, 60, y + 28);
     ctx.fillStyle = NIGHT.paperDim;
-    ctx.font = '14px monospace';
+    ctx.font = FONTS.body(14);
     const home = TRAIN_TYPES.find((t) => t.line === def.id);
     ctx.fillText(`${home.name} · $${home.fare} A TICKET`, 60, y + 66);
     for (let slot = 0; slot < 3; slot += 1) {
@@ -135,14 +135,14 @@ export function drawPlot(ctx, world) {
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = '#0d1322';
-      ctx.font = 'bold 16px monospace';
+      ctx.font = FONTS.display(17);
       ctx.textAlign = 'center';
       ctx.fillText(String(platform.index + 1), cx, y + 48);
       ctx.fillStyle = NIGHT.paper;
-      ctx.font = '15px monospace';
+      ctx.font = FONTS.body(15);
       ctx.fillText(`PLATFORM ${platform.index + 1}`, cx, y + 92);
       ctx.fillStyle = NIGHT.paperDim;
-      ctx.font = '13px monospace';
+      ctx.font = FONTS.mono(13);
       ctx.fillText(platform.built ? `BUILT · $${platform.ringToday} TODAY · ${platform.servedToday} SERVED` : `FOR LEASE $${platform.cost}`, cx, y + 112);
     }
   }
@@ -152,30 +152,30 @@ export function drawPlot(ctx, world) {
   roundRect(ctx, 24, y0, 610, 136, 10);
   ctx.fill();
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 15px monospace';
+  ctx.font = FONTS.display(16);
   ctx.textAlign = 'left';
   ctx.fillText('CREW — $110 A DAY', 40, y0 + 26);
   for (let i = 0; i < CREW.length; i += 1) {
     const member = CREW[i];
     const y = y0 + 52 + i * 26;
     ctx.fillStyle = NIGHT.paper;
-    ctx.font = '15px monospace';
+    ctx.font = FONTS.body(15);
     ctx.fillText(`${member.name} · ${member.job} — $${member.wage}`, 40, y);
     ctx.fillStyle = member.name === 'SARI' ? '#e0655a' : NIGHT.paperDim;
-    ctx.font = '13px monospace';
+    ctx.font = FONTS.mono(13);
     ctx.fillText(member.name === 'SARI' ? 'TIRED — REST [R] OR 1 IN 4 DELAYS' : member.skill, 320, y);
   }
   ctx.fillStyle = 'rgba(13,19,34,0.92)';
   roundRect(ctx, 646, y0, 610, 136, 10);
   ctx.fill();
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 15px monospace';
+  ctx.font = FONTS.display(16);
   ctx.fillText('5 UPGRADES', 662, y0 + 26);
   for (let i = 0; i < UPGRADES.length; i += 1) {
     const upgrade = UPGRADES[i];
     const y = y0 + 52 + i * 22;
     ctx.fillStyle = NIGHT.paper;
-    ctx.font = '14px monospace';
+    ctx.font = FONTS.body(14);
     ctx.fillText(`${upgrade.name} — $${upgrade.cost}`, 662, y);
   }
 }
@@ -191,12 +191,12 @@ export function drawLedger(ctx, world) {
   ctx.fillStyle = '#e8b64c';
   ctx.fillRect(0, 58, 1280, 2);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = 'bold 22px monospace';
+  ctx.font = FONTS.display(24);
   ctx.textAlign = 'left';
-  ctx.fillText('THE BOOKS — DAY 10', 18, 36);
+  ctx.fillText('THE BOOKS — DAY 10', 18, 38);
   ctx.textAlign = 'right';
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '17px monospace';
+  ctx.font = FONTS.body(17);
   ctx.fillText('CASH $3,000 → $3,221', 1262, 35);
   // the proof strip: bars, grade, best/worst
   const stripY = 78;
@@ -214,7 +214,7 @@ export function drawLedger(ctx, world) {
   const gap = (barAreaW - barW * WEEK.length) / (WEEK.length - 1);
   const zeroY = stripY + 30 + ((maxProfit / range) * (stripH - 70));
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '13px monospace';
+  ctx.font = FONTS.body(13);
   ctx.textAlign = 'left';
   ctx.fillText('PROFIT BY DAY', barAreaX, stripY + 22);
   for (let i = 0; i < WEEK.length; i += 1) {
@@ -226,26 +226,26 @@ export function drawLedger(ctx, world) {
     if (entry.profit >= 0) ctx.fillRect(x, zeroY - height, barW, height);
     else ctx.fillRect(x, zeroY, barW, height);
     ctx.fillStyle = NIGHT.paper;
-    ctx.font = 'bold 12px monospace';
+    ctx.font = FONTS.body(12);
     ctx.textAlign = 'center';
     ctx.fillText(entry.profit >= 0 ? `+$${entry.profit}` : `−$${Math.abs(entry.profit)}`, x + barW / 2, entry.profit >= 0 ? zeroY - height - 6 : zeroY + height + 14);
     ctx.fillStyle = NIGHT.paperDim;
-    ctx.font = '12px monospace';
+    ctx.font = FONTS.mono(12);
     ctx.fillText(`D${entry.day}`, x + barW / 2, stripY + stripH - 12);
   }
   // the grade
   const gradeX = 620;
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 92px monospace';
+  ctx.font = FONTS.display(92);
   ctx.textAlign = 'left';
   ctx.fillText('A', gradeX, stripY + 108);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = 'bold 17px monospace';
+  ctx.font = FONTS.display(17);
   ctx.fillText('GRADE', gradeX, stripY + 136);
   // the pace, in short lines that cannot reach the best/worst column
   const paceX = 730;
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '14px monospace';
+  ctx.font = FONTS.mono(14);
   ctx.textAlign = 'left';
   ctx.fillText('DAY 10 PROFIT $221', paceX, stripY + 70);
   ctx.fillText('2.6× THE $85/DAY PACE', paceX, stripY + 94);
@@ -254,13 +254,13 @@ export function drawLedger(ctx, world) {
   // best / worst, in its own column
   const bwX = 990;
   ctx.fillStyle = '#5ec98a';
-  ctx.font = 'bold 15px monospace';
+  ctx.font = FONTS.display(15);
   ctx.textAlign = 'left';
   ctx.fillText('BEST: EXPRESS +$216', bwX, stripY + 70);
   ctx.fillStyle = '#e0655a';
   ctx.fillText('WORST: DELAYS −$108', bwX, stripY + 94);
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '13px monospace';
+  ctx.font = FONTS.mono(13);
   ctx.fillText('BEST DAY 10 +$221', bwX, stripY + 118);
   ctx.fillText('WORST DAY 1 −$40', bwX, stripY + 140);
   ctx.fillText('ON-TIME 88.6% · 70/79', bwX, stripY + 162);
@@ -270,11 +270,11 @@ export function drawLedger(ctx, world) {
   roundRect(ctx, 24, ledgerY, 1232, 452, 12);
   ctx.fill();
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 17px monospace';
+  ctx.font = FONTS.display(18);
   ctx.textAlign = 'left';
   ctx.fillText('DAY 10 — THE LEDGER', 48, ledgerY + 34);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = '16px monospace';
+  ctx.font = FONTS.mono(16);
   let y = ledgerY + 66;
   for (const row of books.rows) {
     ctx.textAlign = 'left';
@@ -317,43 +317,43 @@ export function drawLedger(ctx, world) {
   ctx.fillStyle = 'rgba(232,182,76,0.4)';
   ctx.fillRect(48, y - 8, 652, 1);
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 20px monospace';
+  ctx.font = FONTS.display(21);
   ctx.textAlign = 'left';
   ctx.fillText('PROFIT', 48, y + 18);
   ctx.textAlign = 'right';
   ctx.fillText(`+$${books.profit}`, 700, y + 18);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = '16px monospace';
+  ctx.font = FONTS.mono(16);
   ctx.textAlign = 'left';
   ctx.fillText(`START $3,000 + $${books.profit} = $${books.endCash}`, 48, y + 52);
   // the right column: the inspector and the regular
   const rx = 760;
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 15px monospace';
+  ctx.font = FONTS.display(16);
   ctx.textAlign = 'left';
   ctx.fillText('INSPECTOR — DAY 12', rx, ledgerY + 66);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = '15px monospace';
+  ctx.font = FONTS.body(15);
   ctx.fillText('HOLD PLATFORM 2 READY  +$90', rx, ledgerY + 94);
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '14px monospace';
+  ctx.font = FONTS.mono(14);
   ctx.fillText('ON-TIME 88.6% → 4.5★', rx, ledgerY + 118);
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 15px monospace';
+  ctx.font = FONTS.display(16);
   ctx.fillText('REGULARS', rx, ledgerY + 160);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = '15px monospace';
+  ctx.font = FONTS.body(15);
   ctx.fillText('PAK DARO RIDES DAILY — 12 TRIPS,', rx, ledgerY + 188);
   ctx.fillText('NEVER LATE', rx, ledgerY + 210);
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '14px monospace';
+  ctx.font = FONTS.mono(14);
   ctx.fillText('REPUTATION 52 · CROWD GROWS', rx, ledgerY + 234);
   ctx.fillText('WITH EVERY ON-TIME DAY', rx, ledgerY + 256);
   ctx.fillStyle = '#e8b64c';
-  ctx.font = 'bold 15px monospace';
+  ctx.font = FONTS.display(16);
   ctx.fillText('RIVAL', rx, ledgerY + 298);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = '15px monospace';
+  ctx.font = FONTS.body(15);
   ctx.fillText('BUS LINE CUTS TO $4 SAT–SUN —', rx, ledgerY + 326);
   ctx.fillText('HOLD YOUR $5 OR MATCH?', rx, ledgerY + 348);
 }

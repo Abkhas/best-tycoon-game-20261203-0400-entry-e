@@ -134,7 +134,7 @@ function stageCoins(world) {
   for (const spec of fares) {
     const platform = world.platforms[spec.platform];
     const tillX = platform.x + 180;
-    floats.push({ x: tillX, y: platform.y + 18, text: `+$${spec.fare}`, tone: 'green', ttl: 1.1, t: 0.35 });
+    floats.push({ x: tillX, y: platform.y + 10, text: `+$${spec.fare}`, tone: 'green', ttl: 1.1, t: 0.35 });
     coins.push({ x: tillX, y: platform.y + 32, t: 0.12, spin: 0.5 + spec.platform * 1.1 });
     coins.push({ x: tillX, y: platform.y + 32, t: 0.32, spin: 2.1 + spec.platform * 1.4 });
   }

@@ -2,7 +2,7 @@
 // lamps; each line runs its own train shape, so the yard reads at a glance. A shot is not a
 // mock-up: it is the canonical day loaded straight into this renderer.
 
-import { LINES, SCENE } from './config.js';
+import { FONTS, LINES, SCENE } from './config.js';
 import { NIGHT, TRAIN_COLORS } from './palette.js';
 import { clamp, roundRect, seeded, star } from './draw.js';
 import { typeById } from './catalogue.js';
@@ -133,7 +133,7 @@ function drawLamp(ctx, x, y, time) {
 function drawPlatform(ctx, world, platform, time) {
   const { x, y } = platform;
   const line = LINES[Math.floor(platform.index / 3)];
-  const trackY = y + 88;
+  const trackY = y + 84;
   // the ballast bed
   ctx.fillStyle = NIGHT.ballast;
   ctx.fillRect(x, trackY - 8, 360, 26);
@@ -150,11 +150,12 @@ function drawPlatform(ctx, world, platform, time) {
   ctx.fillStyle = line.color;
   ctx.fillRect(x, trackY + 18, 360, 3);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = 'bold 15px monospace';
+  ctx.font = FONTS.display(16);
   ctx.textAlign = 'left';
-  ctx.fillText(`PLATFORM ${platform.index + 1}`, x + 10, trackY + 37);
+  ctx.fillText(`PLATFORM ${platform.index + 1}`, x + 10, trackY + 38);
   ctx.textAlign = 'right';
   ctx.fillStyle = platform.train ? NIGHT.paperDim : '#8a94a8';
+  ctx.font = FONTS.body(14);
   ctx.fillText(platform.train ? `$${platform.ringToday} · ${platform.servedToday} SERVED` : `FOR LEASE $${platform.cost}`, x + 350, trackY + 37);
   // the train on the track, wheels on the rail
   if (platform.train) {
@@ -162,6 +163,20 @@ function drawPlatform(ctx, world, platform, time) {
     const waiting = train.state === 'waiting';
     const bob = waiting ? Math.sin(time * 3) * 2 : 0;
     drawTrain(ctx, x + 30, trackY - 64 + bob, train.type, 0.92);
+    // steam from the chimney: the night yard breathes
+    if (train.type === 'express' || train.type === 'local') {
+      const puffs = [
+        { dx: 48, dy: -56, r: 7, a: 0.20 },
+        { dx: 56, dy: -68, r: 9, a: 0.14 },
+        { dx: 66, dy: -80, r: 11, a: 0.09 },
+      ];
+      for (const puff of puffs) {
+        ctx.fillStyle = `rgba(232,228,216,${puff.a})`;
+        ctx.beginPath();
+        ctx.arc(x + puff.dx + Math.sin(time * 1.5 + puff.dy) * 2, trackY + puff.dy + bob, puff.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     if (waiting) {
       // the waiting train pulses: it is the decision
       ctx.strokeStyle = `rgba(224,101,90,${0.55 + 0.45 * Math.sin(time * 4)})`;
@@ -179,16 +194,19 @@ function drawLineLabel(ctx, line, y) {
   ctx.save();
   ctx.translate(24, y + 38);
   ctx.fillStyle = NIGHT.paper;
-  ctx.font = 'bold 17px monospace';
+  ctx.font = FONTS.display(18);
   ctx.textAlign = 'left';
   ctx.fillText(line.name, 0, 0);
   ctx.fillStyle = NIGHT.paperDim;
-  ctx.font = '12px monospace';
+  ctx.font = FONTS.body(12);
   ctx.fillText(typeById(home).name, 0, 18);
   ctx.restore();
 }
 
-/** Coins in flight and the +$ pops a departure leaves behind. */
+/** Coins in flight and the +$ pops a departure leaves behind.
+ *  Khase's eye-check: the pops must read at sheet scale (768x480), so they are
+ *  bright yellow display type with a thick black outline — yellow-on-black pops
+ *  on the night yard. Never thin, pale, or low-contrast coin text. */
 function drawCoins(ctx, world) {
   for (const coin of world.coins) {
     const t = clamp(coin.t / 0.8, 0, 1);
@@ -196,17 +214,17 @@ function drawCoins(ctx, world) {
     ctx.save();
     ctx.translate(coin.x, coin.y - arc);
     ctx.rotate(coin.spin + t * 6);
-    ctx.fillStyle = '#e8b64c';
-    ctx.strokeStyle = '#8a6a1a';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = '#ffd94c';
+    ctx.strokeStyle = '#0d1322';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 9, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 11, 11, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#8a6a1a';
-    ctx.font = 'bold 10px monospace';
+    ctx.fillStyle = '#0d1322';
+    ctx.font = FONTS.display(12);
     ctx.textAlign = 'center';
-    ctx.fillText('$', 0, 3.5);
+    ctx.fillText('$', 0, 4.5);
     ctx.restore();
   }
   for (const float of world.floats) {
@@ -214,12 +232,13 @@ function drawCoins(ctx, world) {
     const y = float.y - t * 34;
     const alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = float.tone === 'green' ? '#5ec98a' : '#e0655a';
-    ctx.font = 'bold 20px monospace';
+    ctx.font = FONTS.display(24);
     ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(13,19,34,0.9)';
-    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0d1322';
+    ctx.lineWidth = 6;
     ctx.strokeText(float.text, float.x, y);
+    ctx.fillStyle = '#ffd94c';
     ctx.fillText(float.text, float.x, y);
     ctx.globalAlpha = 1;
   }
@@ -233,25 +252,25 @@ export function drawYard(ctx, world, time = 0) {
   gradient.addColorStop(1, NIGHT.ground);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 1280, 800);
-  // stars
+  // stars, in the HUD band's gaps (the yard rows cover the rest)
   const rand = seeded(4242);
   for (let i = 0; i < 90; i += 1) {
     const x = rand() * 1280;
-    const y = 62 + rand() * 120;
+    const y = 100 + rand() * 88;
     const r = 0.6 + rand() * 1.4;
     ctx.fillStyle = `rgba(223,232,255,${0.35 + rand() * 0.5})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
-  // the moon
+  // the moon, in the gap between the toast and the inspector card
   ctx.fillStyle = '#f4efe2';
   ctx.beginPath();
-  ctx.arc(1180, 100, 26, 0, Math.PI * 2);
+  ctx.arc(760, 140, 26, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = NIGHT.skyTop;
   ctx.beginPath();
-  ctx.arc(1170, 94, 22, 0, Math.PI * 2);
+  ctx.arc(750, 134, 22, 0, Math.PI * 2);
   ctx.fill();
   // the yard rows
   for (let line = 0; line < LINES.length; line += 1) {
@@ -265,6 +284,6 @@ export function drawYard(ctx, world, time = 0) {
   }
   // a thin floor line under the last row; the decision bar carries the keys
   ctx.fillStyle = 'rgba(232,182,76,0.35)';
-  ctx.fillRect(0, 708, 1280, 2);
+  ctx.fillRect(0, 720, 1280, 2);
   drawCoins(ctx, world);
 }

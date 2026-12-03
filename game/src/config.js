@@ -9,16 +9,25 @@ export const STEP = 1 / 60;
 // against these, so the yard keeps its proportions at any window size.
 export const STRIP = { height: 58 };
 export const SCENE = {
-  skyTop: 58,
-  yardTop: 164,
-  rowHeight: 136,
+  skyTop: 96,
+  yardTop: 192,
+  rowHeight: 132,
   rowGap: 8,
-  trackY: 88,
+  trackY: 84,
   barTop: 712,
   decisionTop: 724,
   slotLeft: 120,
   slotWidth: 360,
   slotPitch: 368,
+};
+
+/** Fonts: a heavy display face for anything important (Noto Sans Display Black is
+ *  installed on the VM), a bold body face, and mono for the ledger's exact numbers.
+ *  Khase's eye-check: headlines and money must be BIG and lively, never small plain text. */
+export const FONTS = {
+  display: (size) => `900 ${size}px 'Noto Sans Display', 'Noto Sans', 'DejaVu Sans', sans-serif`,
+  body: (size) => `700 ${size}px 'Noto Sans', 'DejaVu Sans', sans-serif`,
+  mono: (size) => `${size}px 'DejaVu Sans Mono', 'Liberation Mono', monospace`,
 };
 
 // Where the till chip sits in the strip: money leaving a platform arcs to this point.
