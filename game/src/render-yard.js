@@ -1,0 +1,270 @@
+// The night yard, painted by the live renderer. Four lines cross twelve platforms under the
+// lamps; each line runs its own train shape, so the yard reads at a glance. A shot is not a
+// mock-up: it is the canonical day loaded straight into this renderer.
+
+import { LINES, SCENE } from './config.js';
+import { NIGHT, TRAIN_COLORS } from './palette.js';
+import { clamp, roundRect, seeded, star } from './draw.js';
+import { typeById } from './catalogue.js';
+
+/** The four train silhouettes, each its own shape. Never identical boxes differing only in colour. */
+export function drawTrain(ctx, x, y, typeId, scale = 1) {
+  const color = TRAIN_COLORS[typeId];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = 'rgba(13,19,34,0.85)';
+  ctx.lineWidth = 2;
+  if (typeId === 'express') {
+    // a wedge-nosed locomotive and two cars
+    ctx.beginPath();
+    ctx.moveTo(0, 58);
+    ctx.lineTo(28, 18);
+    ctx.lineTo(96, 18);
+    ctx.lineTo(118, 58);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(120, 26, 96, 32);
+    ctx.strokeRect(120, 26, 96, 32);
+    ctx.fillRect(218, 26, 96, 32);
+    ctx.strokeRect(218, 26, 96, 32);
+    ctx.fillStyle = '#ffd97a';
+    ctx.beginPath();
+    ctx.arc(14, 40, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f4efe2';
+    ctx.fillRect(40, 28, 18, 12);
+    ctx.fillRect(66, 28, 18, 12);
+    ctx.fillRect(132, 32, 16, 10);
+    ctx.fillRect(156, 32, 16, 10);
+    ctx.fillRect(180, 32, 16, 10);
+    ctx.fillRect(230, 32, 16, 10);
+    ctx.fillRect(254, 32, 16, 10);
+    ctx.fillRect(278, 32, 16, 10);
+  } else if (typeId === 'local') {
+    // a short rounded carriage, two of them
+    for (const offset of [0, 150]) {
+      roundRect(ctx, offset, 22, 140, 36, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f4efe2';
+      for (let w = 0; w < 4; w += 1) ctx.fillRect(offset + 14 + w * 30, 30, 20, 14);
+      ctx.fillStyle = color;
+    }
+    ctx.fillStyle = '#ffd97a';
+    ctx.beginPath();
+    ctx.arc(8, 40, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(292, 40, 5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (typeId === 'freight') {
+    // a box wagon and a tanker behind it
+    ctx.fillRect(0, 16, 150, 42);
+    ctx.strokeRect(0, 16, 150, 42);
+    ctx.beginPath();
+    ctx.moveTo(0, 16);
+    ctx.lineTo(150, 16);
+    ctx.lineTo(150, 58);
+    ctx.lineTo(0, 58);
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(13,19,34,0.5)';
+    for (let i = 1; i < 5; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(i * 30, 16);
+      ctx.lineTo(i * 30, 58);
+      ctx.stroke();
+    }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(240, 37, 82, 21, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#2c3550';
+    ctx.fillRect(150, 30, 8, 14);
+  } else {
+    // a long sleeper car with lit windows, quiet money
+    roundRect(ctx, 0, 22, 320, 36, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffd97a';
+    for (let w = 0; w < 8; w += 1) ctx.fillRect(14 + w * 38, 30, 22, 16);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 22, 320, 6);
+    ctx.fillStyle = '#ffd97a';
+    ctx.beginPath();
+    ctx.arc(10, 40, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(310, 40, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // wheels
+  ctx.fillStyle = '#0d1322';
+  for (const wx of [30, 90, 150, 210, 270, 320]) {
+    ctx.beginPath();
+    ctx.arc(wx, 62, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** A lamp post with its warm glow, the light the night yard is read by. */
+function drawLamp(ctx, x, y, time) {
+  const flicker = 0.85 + 0.15 * Math.sin(time * 2 + x * 0.01);
+  const glow = ctx.createRadialGradient(x, y, 2, x, y, 46);
+  glow.addColorStop(0, `rgba(255,217,122,${0.5 * flicker})`);
+  glow.addColorStop(1, 'rgba(255,217,122,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, 46, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = NIGHT.lampPost;
+  ctx.fillRect(x - 2, y, 4, 34);
+  ctx.fillStyle = NIGHT.lampGlow;
+  ctx.beginPath();
+  ctx.arc(x, y, 7, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** One platform: its track, its number and cost, its train, its people. */
+function drawPlatform(ctx, world, platform, time) {
+  const { x, y } = platform;
+  const line = LINES[Math.floor(platform.index / 3)];
+  const trackY = y + 88;
+  // the ballast bed
+  ctx.fillStyle = NIGHT.ballast;
+  ctx.fillRect(x, trackY - 8, 360, 26);
+  // sleepers
+  ctx.fillStyle = NIGHT.sleeperWood;
+  for (let s = 0; s < 11; s += 1) ctx.fillRect(x + 8 + s * 32, trackY - 4, 16, 18);
+  // the two rails
+  ctx.fillStyle = NIGHT.rail;
+  ctx.fillRect(x, trackY - 2, 360, 3);
+  ctx.fillRect(x, trackY + 11, 360, 3);
+  // the platform edge and number
+  ctx.fillStyle = NIGHT.platform;
+  ctx.fillRect(x, trackY + 18, 360, 26);
+  ctx.fillStyle = line.color;
+  ctx.fillRect(x, trackY + 18, 360, 3);
+  ctx.fillStyle = NIGHT.paper;
+  ctx.font = 'bold 15px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`PLATFORM ${platform.index + 1}`, x + 10, trackY + 37);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = platform.train ? NIGHT.paperDim : '#8a94a8';
+  ctx.fillText(platform.train ? `$${platform.ringToday} · ${platform.servedToday} SERVED` : `FOR LEASE $${platform.cost}`, x + 350, trackY + 37);
+  // the train on the track, wheels on the rail
+  if (platform.train) {
+    const train = platform.train;
+    const waiting = train.state === 'waiting';
+    const bob = waiting ? Math.sin(time * 3) * 2 : 0;
+    drawTrain(ctx, x + 30, trackY - 64 + bob, train.type, 0.92);
+    if (waiting) {
+      // the waiting train pulses: it is the decision
+      ctx.strokeStyle = `rgba(224,101,90,${0.55 + 0.45 * Math.sin(time * 4)})`;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 24, trackY - 70, 312, 70);
+    }
+  }
+}
+
+/** The line label at the left of each row: the line's name, colour and home train. */
+function drawLineLabel(ctx, line, y) {
+  const home = line.id === 'north' ? 'express' : line.id === 'coast' ? 'local' : line.id === 'freight' ? 'freight' : 'sleeper';
+  ctx.fillStyle = line.color;
+  ctx.fillRect(8, y + 8, 6, 60);
+  ctx.save();
+  ctx.translate(24, y + 38);
+  ctx.fillStyle = NIGHT.paper;
+  ctx.font = 'bold 17px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(line.name, 0, 0);
+  ctx.fillStyle = NIGHT.paperDim;
+  ctx.font = '12px monospace';
+  ctx.fillText(typeById(home).name, 0, 18);
+  ctx.restore();
+}
+
+/** Coins in flight and the +$ pops a departure leaves behind. */
+function drawCoins(ctx, world) {
+  for (const coin of world.coins) {
+    const t = clamp(coin.t / 0.8, 0, 1);
+    const arc = 34 * Math.sin(t * Math.PI);
+    ctx.save();
+    ctx.translate(coin.x, coin.y - arc);
+    ctx.rotate(coin.spin + t * 6);
+    ctx.fillStyle = '#e8b64c';
+    ctx.strokeStyle = '#8a6a1a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#8a6a1a';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('$', 0, 3.5);
+    ctx.restore();
+  }
+  for (const float of world.floats) {
+    const t = clamp(float.t / float.ttl, 0, 1);
+    const y = float.y - t * 34;
+    const alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = float.tone === 'green' ? '#5ec98a' : '#e0655a';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(13,19,34,0.9)';
+    ctx.lineWidth = 4;
+    ctx.strokeText(float.text, float.x, y);
+    ctx.fillText(float.text, float.x, y);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** The night yard: sky, stars, lamps, four rows of platforms, and the coins a departure leaves. */
+export function drawYard(ctx, world, time = 0) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, 800);
+  gradient.addColorStop(0, NIGHT.skyTop);
+  gradient.addColorStop(0.55, NIGHT.skyBottom);
+  gradient.addColorStop(1, NIGHT.ground);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 1280, 800);
+  // stars
+  const rand = seeded(4242);
+  for (let i = 0; i < 90; i += 1) {
+    const x = rand() * 1280;
+    const y = 62 + rand() * 120;
+    const r = 0.6 + rand() * 1.4;
+    ctx.fillStyle = `rgba(223,232,255,${0.35 + rand() * 0.5})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // the moon
+  ctx.fillStyle = '#f4efe2';
+  ctx.beginPath();
+  ctx.arc(1180, 100, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = NIGHT.skyTop;
+  ctx.beginPath();
+  ctx.arc(1170, 94, 22, 0, Math.PI * 2);
+  ctx.fill();
+  // the yard rows
+  for (let line = 0; line < LINES.length; line += 1) {
+    const y = SCENE.yardTop + line * SCENE.rowHeight;
+    drawLineLabel(ctx, LINES[line], y);
+    for (let slot = 0; slot < 3; slot += 1) {
+      drawPlatform(ctx, world, world.platforms[line * 3 + slot], time);
+    }
+    // a lamp at the far end of the row, clear of the platforms
+    drawLamp(ctx, 1252, y + 30, time);
+  }
+  // a thin floor line under the last row; the decision bar carries the keys
+  ctx.fillStyle = 'rgba(232,182,76,0.35)';
+  ctx.fillRect(0, 708, 1280, 2);
+  drawCoins(ctx, world);
+}
