@@ -3,6 +3,7 @@
 // The same numbers are printed on the cover and on the proof screen, so the two shots agree.
 
 import { DAY, DELAY } from './config.js';
+import { BUILDINGS } from './buildings.js';
 import { closeDay, createLedger, recordArrival, recordCoal, recordDelay, recordOil, recordSale } from './ledger.js';
 import { createWorld, PHASE } from './world.js';
 
@@ -60,27 +61,27 @@ const CREW = [
   { name: 'SARI', role: 'engineer', job: 'ENGINEER', wage: 30, skill: 'maintenance', risk: 'a tired engineer risks a breakdown 1 in 4', mood: 'tired', tired: true, trips: 0 },
 ];
 
-// Which train sits on each platform at the moment of the shot: one per platform, the line's own
-// type, so the four silhouettes read across the yard. Platform 2 holds the waiting express.
+// Which train sits on each platform at the moment of the shot: eight built platforms, one
+// train each, the line's own type, so the four silhouettes read across the yard. The third
+// platform of every line is FOR LEASE — empty, priced, buyable — so the cover shows a
+// building tycoon, not a dispatcher: 12 platforms, 8 built, 4 for lease. Platform 2 holds
+// the waiting express, and platform 3 is the for-lease berth it needs.
 const STAGED = [
   { platform: 0, type: 'express', state: 'departed', fare: 12 },
   { platform: 1, type: 'express', state: 'waiting', fare: 12, passengers: 15, id: 7 },
-  { platform: 2, type: 'express', state: 'departed', fare: 12 },
   { platform: 3, type: 'local', state: 'departed', fare: 5 },
   { platform: 4, type: 'local', state: 'departed', fare: 5 },
-  { platform: 5, type: 'local', state: 'departed', fare: 5 },
   { platform: 6, type: 'freight', state: 'departed', fare: 20 },
   { platform: 7, type: 'freight', state: 'departed', fare: 20 },
-  { platform: 8, type: 'freight', state: 'departed', fare: 20 },
   { platform: 9, type: 'sleeper', state: 'departed', fare: 9 },
   { platform: 10, type: 'sleeper', state: 'departed', fare: 9 },
-  { platform: 11, type: 'sleeper', state: 'departed', fare: 9 },
 ];
 
 function stagePlatforms(world) {
-  // served counts per platform, chosen so each line's three platforms sum to the canonical
-  // row: express 6+6+6=18, local 11+11+10=32, freight 3+3+2=8, sleeper 4+4+4=12.
-  const servedByPlatform = [6, 6, 6, 11, 11, 10, 3, 3, 2, 4, 4, 4];
+  // served counts per platform, chosen so each line's two built platforms sum to the canonical
+  // row: express 9+9=18, local 16+16=32, freight 4+4=8, sleeper 6+6=12. The four for-lease
+  // platforms serve nobody — they are empty berths with a price, not trains.
+  const servedByPlatform = [9, 9, 0, 16, 16, 0, 4, 4, 0, 6, 6, 0];
   for (const spec of STAGED) {
     const platform = world.platforms[spec.platform];
     platform.built = true;
@@ -167,7 +168,9 @@ export function canonicalWorld() {
   world.delayed = CANONICAL.walked;
   stageCoins(world);
   world.week = WEEK;
-  world.toast = { text: 'EXPRESS 7 WAITING — 15 ABOARD', ttl: 2.2, tone: 'red', sub: '−$180 if it walks · switch it to Platform 3 now' };
+  // the priced choice: the waiting express needs platform 3, and platform 3 is for lease.
+  // Buy it for $140 or lose $180 when the express walks — a choice with a price, not a banner.
+  world.toast = { text: 'EXPRESS 7 WAITING — 15 ABOARD', ttl: 2.2, tone: 'red', sub: 'BUY PLATFORM 3 FOR $140 — OR LOSE −$180 IF IT WALKS' };
   world.visiting = false;
   return world;
 }
@@ -193,7 +196,27 @@ export function checkCanonical(world = canonicalWorld()) {
   if (world.today.served + world.today.walked !== world.today.arrived) problems.push('day arrivals do not split into served + walked');
   if (world.today.walked !== books.delays) problems.push(`day walk-aways ${world.today.walked} ≠ books ${books.delays}`);
   if (world.platforms.length !== 12) problems.push(`platforms ${world.platforms.length} ≠ 12`);
-  if (world.platforms.filter((p) => p.train).length !== 12) problems.push('not every platform holds a train');
+  const built = world.platforms.filter((p) => p.train);
+  if (built.length !== 8) problems.push(`built platforms ${built.length} ≠ 8`);
+  const forLease = world.platforms.filter((p) => !p.train);
+  if (forLease.length !== 4) problems.push(`for-lease platforms ${forLease.length} ≠ 4`);
+  for (const platform of forLease) {
+    if (platform.built) problems.push(`platform ${platform.index + 1} is for lease but marked built`);
+    if (!platform.cost || platform.cost <= 0) problems.push(`platform ${platform.index + 1} is for lease with no price`);
+  }
+  // the four for-lease berths are the third platform of each line: 3, 6, 9, 12
+  const leaseIds = forLease.map((p) => p.index + 1).sort((a, b) => a - b).join(',');
+  if (leaseIds !== '3,6,9,12') problems.push(`for-lease platforms ${leaseIds} ≠ 3,6,9,12`);
+  // the priced choice on the cover names the buy price and the loss it avoids
+  if (!world.toast.sub.includes('BUY PLATFORM 3 FOR $140')) problems.push(`toast names no buy price: ${world.toast.sub}`);
+  if (!world.toast.sub.includes('−$180')) problems.push(`toast names no loss: ${world.toast.sub}`);
+  // the buildings: at least three types with costs, and the crane standing since Day 9
+  if (BUILDINGS.length < 3) problems.push(`buildings ${BUILDINGS.length} < 3`);
+  for (const building of BUILDINGS) {
+    if (!building.cost || building.cost <= 0) problems.push(`building ${building.name} has no cost`);
+  }
+  const crane = BUILDINGS.find((b) => b.id === 'freight-crane');
+  if (!crane || crane.builtDay !== 9) problems.push('the freight crane is not marked built on Day 9');
   const servedByLine = world.platforms.reduce((sum, p) => sum + p.servedToday, 0);
   if (servedByLine !== CANONICAL.served) problems.push(`platform served ${servedByLine} ≠ ${CANONICAL.served}`);
   const ringByLine = world.platforms.reduce((sum, p) => sum + p.ringToday, 0);

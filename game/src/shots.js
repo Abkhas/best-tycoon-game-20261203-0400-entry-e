@@ -8,9 +8,9 @@ import { drawStrip, drawInspectorCard, drawToast, drawDecisionBar } from './rend
 import { drawTitle, drawPlot, drawLedger } from './render-screens.js';
 
 export const SHOTS = [
-  { id: 'cover', screen: 'market', file: '1-market.jpg', caption: 'Day 10, the night yard: twelve platforms, four train shapes, an express waiting on its switch, and the coins a departure leaves.' },
-  { id: 'title', screen: 'title', file: '2-title.jpg', caption: 'Title card: the scale of the campaign — 4 lines, 12 platforms, 5 upgrades, 30 days.' },
-  { id: 'plot', screen: 'plot', file: '3-plot.jpg', caption: 'The map: four lines, twelve platforms with their costs, the crew and the wage bill.' },
+  { id: 'cover', screen: 'market', file: '1-market.jpg', caption: 'Day 10, the night yard: eight built platforms, four for lease at their prices, four train shapes, passengers and crew on the edges, an express waiting on its switch, and the coins a departure leaves.' },
+  { id: 'title', screen: 'title', file: '2-title.jpg', caption: 'Title card: the scale of the campaign — 4 lines, 12 platforms, 8 built, 4 for lease, 5 upgrades, 30 days — and the named crew.' },
+  { id: 'plot', screen: 'plot', file: '3-plot.jpg', caption: 'The map: four lines, twelve platforms with their costs, four buildings for sale with their silhouettes, the crew and the wage bill.' },
   { id: 'ledger', screen: 'ledger', file: '4-ledger.jpg', caption: 'The books closing at $221 profit, with the grade, the best and the worst, and every line of the arithmetic checked on the right.' },
 ];
 

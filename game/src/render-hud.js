@@ -99,11 +99,11 @@ export function drawToast(ctx, world) {
   ctx.globalAlpha = alpha;
   const tone = world.toast.tone === 'red' ? '#e0655a' : world.toast.tone === 'green' ? '#5ec98a' : world.toast.tone === 'gold' ? '#e8b64c' : '#f4efe2';
   ctx.fillStyle = 'rgba(13,19,34,0.92)';
-  roundRect(ctx, 24, 100, 560, 56, 10);
+  roundRect(ctx, 24, 100, 536, 56, 10);
   ctx.fill();
   ctx.strokeStyle = tone;
   ctx.lineWidth = 2;
-  roundRect(ctx, 24, 100, 560, 56, 10);
+  roundRect(ctx, 24, 100, 536, 56, 10);
   ctx.stroke();
   // a warning mark in a circle: the toast is an alarm, not a memo
   ctx.fillStyle = tone;
@@ -143,7 +143,8 @@ export function drawDecisionBar(ctx, world) {
     ctx.fillText(`${typeById(waiting.type).name} ${waiting.id} WAITING  −$${stake}`, 24, y + 32);
     ctx.fillStyle = NIGHT.paper;
     ctx.font = FONTS.body(16);
-    ctx.fillText(`[S] SWITCH TO PLATFORM 3 NOW  ·  ${waiting.passengers} ABOARD  ·  ${Math.max(0, DELAY.windowSeconds - waiting.waited).toFixed(0)}s LEFT`, 24, y + 58);
+    // the priced choice: platform 3 is for lease at $140 — buy it or lose the $180
+    ctx.fillText(`[S] SWITCH TO PLATFORM 3 NOW — BUY IT $140 OR LOSE −$${stake}  ·  ${Math.max(0, DELAY.windowSeconds - waiting.waited).toFixed(0)}s LEFT`, 24, y + 58);
   } else {
     ctx.fillStyle = '#5ec98a';
     ctx.font = FONTS.display(24);
@@ -152,6 +153,15 @@ export function drawDecisionBar(ctx, world) {
     ctx.font = FONTS.body(16);
     ctx.fillText('NEXT TRAIN ON THE TIMETABLE — WATCH THE ENTRANCE', 24, y + 58);
   }
+  // the buildable count and the named crew, in the free middle of the bar: the yard is
+  // a building tycoon — 12 platforms, 8 built, 4 for lease — and the crew are named people
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#e8b64c';
+  ctx.font = FONTS.display(16);
+  ctx.fillText('8 BUILT · 4 FOR LEASE', 734, y + 32);
+  ctx.fillStyle = NIGHT.paper;
+  ctx.font = FONTS.body(13);
+  ctx.fillText('CREW: BIMO · RANI · SARI', 734, y + 58);
   // the peak/off-peak arithmetic, and the rival, on the right
   ctx.textAlign = 'right';
   ctx.fillStyle = '#e8b64c';

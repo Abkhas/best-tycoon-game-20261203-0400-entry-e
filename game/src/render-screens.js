@@ -6,7 +6,7 @@ import { NIGHT, TRAIN_COLORS } from './palette.js';
 import { roundRect, seeded, star } from './draw.js';
 import { TRAIN_TYPES } from './catalogue.js';
 import { CREW } from './crew.js';
-import { UPGRADES } from './upgrades.js';
+import { BUILDINGS, drawBuildingIcon } from './buildings.js';
 import { CANONICAL, WEEK } from './canonical-day.js';
 import { drawTrain } from './render-yard.js';
 
@@ -49,7 +49,7 @@ export function drawTitle(ctx, world, time = 0) {
   ctx.fillText('A NIGHT RAIL-YARD TYCOON  ·  SWITCH EVERY TRAIN ON TIME', 640, 282);
   ctx.fillStyle = NIGHT.paperDim;
   ctx.font = FONTS.body(17);
-  ctx.fillText('4 LINES  ·  12 PLATFORMS  ·  5 UPGRADES  ·  30 DAYS  ·  GOAL $5,000', 640, 316);
+  ctx.fillText('4 LINES  ·  12 PLATFORMS  ·  8 BUILT  ·  4 FOR LEASE  ·  5 UPGRADES  ·  30 DAYS  ·  GOAL $5,000', 640, 316);
   // the four train cards
   const cardW = 284;
   const gap = 20;
@@ -86,6 +86,10 @@ export function drawTitle(ctx, world, time = 0) {
   ctx.fillStyle = NIGHT.paper;
   ctx.font = FONTS.body(17);
   ctx.fillText('EXPRESS $12 PEAK · $8 OFF-PEAK — 18 SOLD PEAK, 6 OFF-PEAK — PEAK PAYS', 640, 644);
+  // the crew, named with one role each: the yard is run by people, not just levers
+  ctx.fillStyle = NIGHT.paperDim;
+  ctx.font = FONTS.body(16);
+  ctx.fillText('CREW: BIMO DRIVES · RANI SELLS TICKETS · SARI KEEPS THE ENGINES RUNNING', 640, 674);
   ctx.fillStyle = NIGHT.paperDim;
   ctx.font = FONTS.display(19);
   const pulse = 0.65 + 0.35 * Math.sin(time * 3);
@@ -105,11 +109,11 @@ export function drawPlot(ctx, world) {
   ctx.fillStyle = NIGHT.paper;
   ctx.font = FONTS.display(24);
   ctx.textAlign = 'left';
-  ctx.fillText('THE YARD — 4 LINES · 12 PLATFORMS', 18, 38);
+  ctx.fillText('THE YARD — 4 LINES · 12 PLATFORMS · 8 BUILT · 4 FOR LEASE', 18, 38);
   ctx.textAlign = 'right';
   ctx.fillStyle = NIGHT.paperDim;
   ctx.font = FONTS.body(17);
-  ctx.fillText('DAY 10 · $3,221', 1262, 35);
+  ctx.fillText('DAY 10 · $3,221 · 5 UPGRADES', 1262, 35);
   // the four line rows as a network map
   for (let line = 0; line < LINES.length; line += 1) {
     const y = 130 + line * 130;
@@ -134,6 +138,17 @@ export function drawPlot(ctx, world) {
       ctx.strokeStyle = '#0d1322';
       ctx.lineWidth = 2;
       ctx.stroke();
+      if (!platform.built) {
+        // a for-lease node wears a dashed gold ring: it is buyable, not empty
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#e8b64c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, y + 42, 32, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.fillStyle = '#0d1322';
       ctx.font = FONTS.display(17);
       ctx.textAlign = 'center';
@@ -141,9 +156,15 @@ export function drawPlot(ctx, world) {
       ctx.fillStyle = NIGHT.paper;
       ctx.font = FONTS.body(15);
       ctx.fillText(`PLATFORM ${platform.index + 1}`, cx, y + 92);
-      ctx.fillStyle = NIGHT.paperDim;
-      ctx.font = FONTS.mono(13);
-      ctx.fillText(platform.built ? `BUILT · $${platform.ringToday} TODAY · ${platform.servedToday} SERVED` : `FOR LEASE $${platform.cost}`, cx, y + 112);
+      if (platform.built) {
+        ctx.fillStyle = NIGHT.paperDim;
+        ctx.font = FONTS.mono(13);
+        ctx.fillText(`BUILT · $${platform.ringToday} TODAY · ${platform.servedToday} SERVED`, cx, y + 112);
+      } else {
+        ctx.fillStyle = '#e8b64c';
+        ctx.font = FONTS.display(14);
+        ctx.fillText(`FOR LEASE — $${platform.cost}`, cx, y + 112);
+      }
     }
   }
   // the crew and the upgrades, below the map
@@ -165,18 +186,26 @@ export function drawPlot(ctx, world) {
     ctx.font = FONTS.mono(13);
     ctx.fillText(member.name === 'SARI' ? 'TIRED — REST [R] OR 1 IN 4 DELAYS' : member.skill, 320, y);
   }
+  // the buildings, below the map: four types with their costs, each its own silhouette,
+  // and the crane marked as already standing since Day 9 — the build view, not a text list
   ctx.fillStyle = 'rgba(13,19,34,0.92)';
   roundRect(ctx, 646, y0, 610, 136, 10);
   ctx.fill();
   ctx.fillStyle = '#e8b64c';
   ctx.font = FONTS.display(16);
-  ctx.fillText('5 UPGRADES', 662, y0 + 26);
-  for (let i = 0; i < UPGRADES.length; i += 1) {
-    const upgrade = UPGRADES[i];
-    const y = y0 + 52 + i * 22;
+  ctx.fillText('BUILDINGS — BUY & BUILD', 662, y0 + 26);
+  for (let i = 0; i < BUILDINGS.length; i += 1) {
+    const building = BUILDINGS[i];
+    const y = y0 + 54 + i * 26;
+    drawBuildingIcon(ctx, building.id, 662, y - 18, 22, '#e8b64c');
     ctx.fillStyle = NIGHT.paper;
     ctx.font = FONTS.body(14);
-    ctx.fillText(`${upgrade.name} — $${upgrade.cost}`, 662, y);
+    ctx.textAlign = 'left';
+    ctx.fillText(`${building.name} — $${building.cost}`, 692, y);
+    ctx.fillStyle = NIGHT.paperDim;
+    ctx.font = FONTS.mono(12);
+    ctx.textAlign = 'right';
+    ctx.fillText(building.builtDay ? `${building.effect} · BUILT DAY ${building.builtDay}` : building.effect, 1232, y);
   }
 }
 

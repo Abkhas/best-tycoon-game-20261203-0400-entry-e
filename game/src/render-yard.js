@@ -6,6 +6,111 @@ import { FONTS, LINES, SCENE } from './config.js';
 import { NIGHT, TRAIN_COLORS } from './palette.js';
 import { clamp, roundRect, seeded, star } from './draw.js';
 import { typeById } from './catalogue.js';
+import { BUILDINGS } from './buildings.js';
+
+/** A person on a platform's edge: head, cap, body, and the tool in hand. A label rides above
+ *  the head for the named crew; passengers get none. */
+function drawPerson(ctx, x, feetY, color, capColor, tool, label) {
+  ctx.fillStyle = '#e8c9a8';
+  ctx.beginPath();
+  ctx.arc(x, feetY - 13, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = capColor ?? color;
+  ctx.beginPath();
+  ctx.arc(x, feetY - 14, 3.5, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillRect(x - 3.5, feetY - 10, 7, 10);
+  if (tool === 'ticket') {
+    ctx.fillStyle = '#f4efe2';
+    ctx.fillRect(x + 4, feetY - 9, 6, 4);
+  } else if (tool === 'wrench') {
+    ctx.strokeStyle = '#c9d4e8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x + 4, feetY - 10);
+    ctx.lineTo(x + 9, feetY - 4);
+    ctx.stroke();
+  }
+  if (label) {
+    ctx.fillStyle = capColor ?? color;
+    ctx.font = FONTS.display(10);
+    ctx.textAlign = 'center';
+    ctx.fillText(label, x, feetY - 19);
+  }
+}
+
+/** A coin above a waiting passenger's head: the fare they are about to pay. */
+function drawCoinDot(ctx, x, y) {
+  ctx.fillStyle = '#ffd94c';
+  ctx.strokeStyle = '#0d1322';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#0d1322';
+  ctx.font = FONTS.display(7);
+  ctx.textAlign = 'center';
+  ctx.fillText('$', x, y + 2.5);
+}
+
+/** The people on a platform's edge: passengers waiting for their train, and the crew where
+ *  they work — RANI selling tickets by the waiting express, SARI by the engine she keeps,
+ *  BIMO driving the local. Their names ride on the title screen and the map. */
+function drawPeople(ctx, platform, trackY) {
+  const feetY = trackY + 44;
+  const x = platform.x;
+  const staff = {
+    0: { name: 'SARI', color: '#d97a4c', tool: 'wrench' },
+    1: { name: 'RANI', color: '#4cc2c2', tool: 'ticket' },
+    3: { name: 'BIMO', color: '#7fa8e3', tool: null },
+  }[platform.index];
+  // passengers at the first two spots, the named crew member at the third: the next row's
+  // coin float hangs over the first spot, and a name label there would collide with it
+  const spots = [150, 185, 220];
+  const passengerColors = ['#e8e4d8', '#c9d4e8', '#e8b64c'];
+  for (let i = 0; i < 2; i += 1) {
+    const px = x + spots[i];
+    drawPerson(ctx, px, feetY, passengerColors[i], null, null, null);
+    if (i === 0) drawCoinDot(ctx, px, trackY + 12);
+  }
+  if (staff) {
+    drawPerson(ctx, x + spots[2], feetY, staff.color, staff.color, staff.tool, staff.name);
+  } else {
+    drawPerson(ctx, x + spots[2], feetY, passengerColors[2], null, null, null);
+  }
+}
+
+/** The freight crane, built on Day 9: a building that stands in the yard, not just a list.
+ *  It rises in the sky between the toast and the moon, clear of both. */
+function drawSkyCrane(ctx) {
+  ctx.save();
+  ctx.fillStyle = '#1a2238';
+  ctx.fillRect(620, 116, 6, 72);
+  ctx.fillRect(584, 116, 96, 5);
+  ctx.fillRect(578, 116, 8, 14);
+  ctx.strokeStyle = '#1a2238';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(672, 121);
+  ctx.lineTo(672, 146);
+  ctx.stroke();
+  ctx.fillStyle = '#d97a4c';
+  ctx.fillRect(664, 146, 16, 12);
+  ctx.strokeStyle = 'rgba(232,182,76,0.7)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(620, 116, 6, 72);
+  ctx.strokeRect(584, 116, 96, 5);
+  ctx.fillStyle = '#e8b64c';
+  ctx.font = FONTS.display(11);
+  ctx.textAlign = 'center';
+  ctx.fillText('FREIGHT CRANE', 630, 170);
+  ctx.fillStyle = NIGHT.paperDim;
+  ctx.font = FONTS.body(10);
+  ctx.fillText('BUILT DAY 9 · $200', 630, 184);
+  ctx.restore();
+}
 
 /** The four train silhouettes, each its own shape. Never identical boxes differing only in colour. */
 export function drawTrain(ctx, x, y, typeId, scale = 1) {
@@ -154,9 +259,16 @@ function drawPlatform(ctx, world, platform, time) {
   ctx.textAlign = 'left';
   ctx.fillText(`PLATFORM ${platform.index + 1}`, x + 10, trackY + 38);
   ctx.textAlign = 'right';
-  ctx.fillStyle = platform.train ? NIGHT.paperDim : '#8a94a8';
-  ctx.font = FONTS.body(14);
-  ctx.fillText(platform.train ? `$${platform.ringToday} · ${platform.servedToday} SERVED` : `FOR LEASE $${platform.cost}`, x + 350, trackY + 37);
+  if (platform.train) {
+    ctx.fillStyle = NIGHT.paperDim;
+    ctx.font = FONTS.body(14);
+    ctx.fillText(`$${platform.ringToday} · ${platform.servedToday} SERVED`, x + 350, trackY + 37);
+  } else {
+    // the price of the empty berth, in gold: it is for sale, not forgotten
+    ctx.fillStyle = '#e8b64c';
+    ctx.font = FONTS.display(14);
+    ctx.fillText(`FOR LEASE $${platform.cost}`, x + 350, trackY + 37);
+  }
   // the train on the track, wheels on the rail
   if (platform.train) {
     const train = platform.train;
@@ -183,6 +295,23 @@ function drawPlatform(ctx, world, platform, time) {
       ctx.lineWidth = 3;
       ctx.strokeRect(x + 24, trackY - 70, 312, 70);
     }
+    // the people on the platform edge: passengers waiting, and the crew where they work
+    drawPeople(ctx, platform, trackY);
+  } else {
+    // the empty berth is a buildable slot, not a hole: a dashed gold frame, FOR LEASE, the price
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = 'rgba(232,182,76,0.9)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 24, trackY - 64, 312, 70);
+    ctx.restore();
+    ctx.fillStyle = '#e8b64c';
+    ctx.font = FONTS.display(18);
+    ctx.textAlign = 'center';
+    ctx.fillText('FOR LEASE', x + 180, trackY - 38);
+    ctx.fillStyle = '#ffd94c';
+    ctx.font = FONTS.display(26);
+    ctx.fillText(`$${platform.cost}`, x + 180, trackY - 10);
   }
 }
 
@@ -272,7 +401,8 @@ export function drawYard(ctx, world, time = 0) {
   ctx.beginPath();
   ctx.arc(750, 134, 22, 0, Math.PI * 2);
   ctx.fill();
-  // the yard rows
+  // the freight crane, built on Day 9, standing in the sky between the toast and the moon
+  if (BUILDINGS.some((b) => b.id === 'freight-crane' && b.builtDay === 9)) drawSkyCrane(ctx);  // the yard rows
   for (let line = 0; line < LINES.length; line += 1) {
     const y = SCENE.yardTop + line * SCENE.rowHeight;
     drawLineLabel(ctx, LINES[line], y);
