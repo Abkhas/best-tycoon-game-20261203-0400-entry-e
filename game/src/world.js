@@ -197,7 +197,9 @@ export function departTrain(world, train, platform) {
   world.today.ring += train.fare;
   world.departed += 1;
   if (world.ledger) recordSale(world.ledger, train.type, train.fare);
-  const centre = { x: platform.x + 180, y: platform.y + 84 };
+  // the till sits left of the staff label, as in the staged canonical day: the float is
+  // ~48px wide and the name ~30px, so +180 leaves only a 2px gap — +160 is clean
+  const centre = { x: platform.x + 160, y: platform.y + 84 };
   world.coins.push({ x: centre.x, y: centre.y - 52, t: 0, spin: world.rand() * 6.28 });
   world.floats.push({ x: centre.x, y: centre.y - 74, text: `+$${train.fare}`, tone: 'green', ttl: 1.1, t: 0 });
 }

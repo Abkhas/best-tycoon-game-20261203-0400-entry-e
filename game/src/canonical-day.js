@@ -6,6 +6,7 @@ import { DAY, DELAY } from './config.js';
 import { BUILDINGS } from './buildings.js';
 import { closeDay, createLedger, recordArrival, recordCoal, recordDelay, recordOil, recordSale } from './ledger.js';
 import { createWorld, PHASE } from './world.js';
+import { chainFromBooks, REGULARS } from './regulars.js';
 
 export const CANONICAL = {
   day: 10,
@@ -134,7 +135,10 @@ function stageCoins(world) {
   ];
   for (const spec of fares) {
     const platform = world.platforms[spec.platform];
-    const tillX = platform.x + 180;
+    // the till sits left of the staff label: the float is ~48px wide and the name ~30px,
+    // so the till at +180 leaves only a 2px gap and the float's outline closes it — +160
+    // gives a clean 22px gap and keeps the pop over the platform edge, not the train
+    const tillX = platform.x + 160;
     floats.push({ x: tillX, y: platform.y + 10, text: `+$${spec.fare}`, tone: 'green', ttl: 1.1, t: 0.35 });
     coins.push({ x: tillX, y: platform.y + 32, t: 0.12, spin: 0.5 + spec.platform * 1.1 });
     coins.push({ x: tillX, y: platform.y + 32, t: 0.32, spin: 2.1 + spec.platform * 1.4 });
@@ -156,6 +160,10 @@ export function canonicalWorld() {
   world.crew = CREW.map((member) => ({ ...member }));
   stagePlatforms(world);
   stageLedger(world);
+  // the chain and the regulars ride on the canonical books, so every screen that prints
+  // them prints the same numbers the ledger closes at
+  world.chain = chainFromBooks(world.books);
+  world.regulars = REGULARS.map((regular) => ({ ...regular }));
   world.today = {
     arrived: CANONICAL.visitors,
     served: CANONICAL.served,
@@ -226,5 +234,21 @@ export function checkCanonical(world = canonicalWorld()) {
   if (WEEK[WEEK.length - 1].profit !== CANONICAL.profit) problems.push(`week last day ${WEEK[WEEK.length - 1].profit} ≠ day profit ${CANONICAL.profit}`);
   const onTime = Math.round((CANONICAL.onTimeTrains / CANONICAL.totalTrains) * 1000) / 10;
   if (onTime !== CANONICAL.onTime) problems.push(`on-time ${onTime} ≠ ${CANONICAL.onTime}`);
+  // the chain, from the books: coal buys steam, steam keeps the trains on time, on-time
+  // trains pay the average fare, and the fares are the day's revenue — every link derived,
+  // none typed in
+  const chain = world.chain ?? chainFromBooks(books);
+  if (chain.coal !== CANONICAL.coal) problems.push(`chain coal $${chain.coal} ≠ $${CANONICAL.coal}`);
+  if (Math.abs(chain.steam - CANONICAL.coal / 100) > 0.001) problems.push(`chain steam ${chain.steam} ≠ ${CANONICAL.coal / 100}`);
+  if (Math.abs(chain.onTime - CANONICAL.onTimeTrains / CANONICAL.totalTrains) > 0.001) problems.push(`chain on-time ${chain.onTime} ≠ ${CANONICAL.onTimeTrains / CANONICAL.totalTrains}`);
+  if (Math.abs(chain.avgFare - CANONICAL.revenue / CANONICAL.onTimeTrains) > 0.001) problems.push(`chain avg fare $${chain.avgFare} ≠ $${CANONICAL.revenue / CANONICAL.onTimeTrains}`);
+  if (chain.revenue !== CANONICAL.revenue) problems.push(`chain revenue $${chain.revenue} ≠ $${CANONICAL.revenue}`);
+  if (chain.served * chain.avgFare !== chain.revenue) problems.push(`chain ${chain.served} × $${chain.avgFare} ≠ $${chain.revenue}`);
+  // the regulars: three named passengers, each with something to say, on the world
+  const regulars = world.regulars ?? [];
+  if (regulars.length !== 3) problems.push(`regulars ${regulars.length} ≠ 3`);
+  for (const regular of regulars) {
+    if (!regular.name || !regular.speech) problems.push(`regular ${regular.name ?? '?'} has no name or speech`);
+  }
   return { ok: problems.length === 0, problems, books };
 }

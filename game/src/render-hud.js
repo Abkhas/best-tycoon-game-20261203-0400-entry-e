@@ -6,6 +6,7 @@ import { NIGHT } from './palette.js';
 import { roundRect, star } from './draw.js';
 import { typeById } from './catalogue.js';
 import { projection } from './world.js';
+import { chainFromWorld, combinedLine } from './regulars.js';
 
 /** The top of the cover, two rows of designed panel, not a raw text dump.
  *  Row 1 — the money strip: CASH big and gold in the display face, the other stats
@@ -49,7 +50,12 @@ export function drawStrip(ctx, world) {
   ctx.fillStyle = NIGHT.paperDim;
   ctx.font = FONTS.body(11);
   ctx.fillText('YOU ARE THE YARDMASTER', 1262, 46);
-  // row 2: the formula strip — a gold-ruled band with the economy as one multiplication
+  // row 2 — the chain feeding the formula: coal buys steam, steam keeps the trains on
+  // time, and the on-time trains pay the fares. The formula is unchanged — it is the
+  // second half of the line — and the chain is the first half, so the cover shows the
+  // input as well as the product. The arithmetic is exact from the canonical Day 10:
+  // 120 sacks of coal is steam 1.20; 79 scheduled x $9.20 average fare x 0.886 on-time
+  // = $643.94, the $644 the ledger closes at.
   ctx.fillStyle = 'rgba(232,182,76,0.12)';
   ctx.fillRect(0, 52, 1280, 40);
   ctx.fillStyle = '#e8b64c';
@@ -57,8 +63,14 @@ export function drawStrip(ctx, world) {
   ctx.fillRect(0, 92, 1280, 2);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd94c';
-  ctx.font = FONTS.display(22);
-  ctx.fillText('79 TRAINS  ×  $9.20 FARE  ×  0.886 ON-TIME  =  $644 A DAY', 640, 80);
+  const line = combinedLine(chainFromWorld(world));
+  let size = 22;
+  ctx.font = FONTS.display(size);
+  while (ctx.measureText(line).width > 1240 && size > 14) {
+    size -= 1;
+    ctx.font = FONTS.display(size);
+  }
+  ctx.fillText(line, 640, 80);
 }
 
 /** The inspector card: the scheduled dilemma, with the score, the arithmetic and the

@@ -7,6 +7,7 @@ import { NIGHT, TRAIN_COLORS } from './palette.js';
 import { clamp, roundRect, seeded, star } from './draw.js';
 import { typeById } from './catalogue.js';
 import { BUILDINGS } from './buildings.js';
+import { drawRegularsStrip } from './regulars.js';
 
 /** A person on a platform's edge: head, cap, body, and the tool in hand. A label rides above
  *  the head for the named crew; passengers get none. */
@@ -412,8 +413,14 @@ export function drawYard(ctx, world, time = 0) {
     // a lamp at the far end of the row, clear of the platforms
     drawLamp(ctx, 1252, y + 30, time);
   }
-  // a thin floor line under the last row; the decision bar carries the keys
+  // a thin floor line under the last row's people, then the REGULARS strip: the three named
+  // passengers with their speech, standing in the yard so the space reads alive between
+  // events. The last row's people stand at yardTop + 3*rowHeight + 128, so the floor sits
+  // just under their feet and the strip runs from there to the decision bar.
+  const lastRowY = SCENE.yardTop + 3 * SCENE.rowHeight;
+  const floorY = lastRowY + 130;
   ctx.fillStyle = 'rgba(232,182,76,0.35)';
-  ctx.fillRect(0, 720, 1280, 2);
+  ctx.fillRect(0, floorY, 1280, 2);
+  drawRegularsStrip(ctx, world, floorY + 2, SCENE.decisionTop - floorY - 6);
   drawCoins(ctx, world);
 }

@@ -11,7 +11,7 @@ export const STRIP = { height: 58 };
 export const SCENE = {
   skyTop: 96,
   yardTop: 192,
-  rowHeight: 132,
+  rowHeight: 118,
   rowGap: 8,
   trackY: 84,
   barTop: 712,

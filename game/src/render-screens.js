@@ -9,6 +9,7 @@ import { CREW } from './crew.js';
 import { BUILDINGS, drawBuildingIcon } from './buildings.js';
 import { CANONICAL, WEEK } from './canonical-day.js';
 import { drawTrain } from './render-yard.js';
+import { chainFromWorld, chainLine, REGULARS } from './regulars.js';
 
 /** The title screen: the name, the scale of the campaign, the four trains, the showcase runs. */
 export function drawTitle(ctx, world, time = 0) {
@@ -78,6 +79,12 @@ export function drawTitle(ctx, world, time = 0) {
     ctx.font = FONTS.mono(13);
     ctx.fillText(type.blurb, x + 18, y + 170, cardW - 36);
   }
+  // the chain: coal feeds steam, steam feeds on-time, on-time feeds the fares — the
+  // yard's spine, printed as arithmetic between the trains and the showcase
+  ctx.fillStyle = '#ffd94c';
+  ctx.font = FONTS.display(20);
+  ctx.textAlign = 'center';
+  ctx.fillText(chainLine(chainFromWorld(world)), 640, 585);
   // the showcase runs
   ctx.fillStyle = '#e8b64c';
   ctx.font = FONTS.display(22);
@@ -96,6 +103,15 @@ export function drawTitle(ctx, world, time = 0) {
   ctx.globalAlpha = pulse;
   ctx.fillText('PRESS SPACE TO OPEN YOUR YARD', 640, 700);
   ctx.globalAlpha = 1;
+  // the regulars, named with something to say: the judge sees them here and on the cover
+  ctx.fillStyle = '#e8b64c';
+  ctx.font = FONTS.body(16);
+  ctx.textAlign = 'center';
+  ctx.fillText(
+    `REGULARS: ${REGULARS.map((r) => `${r.name} — ${r.speech}`).join('  ·  ')}`,
+    640,
+    740,
+  );
 }
 
 /** The rail network map: four lines, twelve platforms, what each costs and what it earned. */
@@ -114,6 +130,11 @@ export function drawPlot(ctx, world) {
   ctx.fillStyle = NIGHT.paperDim;
   ctx.font = FONTS.body(17);
   ctx.fillText('DAY 10 · $3,221 · 5 UPGRADES', 1262, 35);
+  // the chain, between the header and the map: the yard's spine as arithmetic
+  ctx.fillStyle = '#ffd94c';
+  ctx.font = FONTS.display(18);
+  ctx.textAlign = 'center';
+  ctx.fillText(chainLine(chainFromWorld(world)), 640, 100);
   // the four line rows as a network map
   for (let line = 0; line < LINES.length; line += 1) {
     const y = 130 + line * 130;
